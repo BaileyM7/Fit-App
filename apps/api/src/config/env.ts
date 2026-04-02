@@ -13,6 +13,15 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-// TODO: Parse and validate process.env on startup
+// Parse and validate process.env on startup
 // Usage: import { env } from './config/env';
-export const env: Env = envSchema.parse(process.env);
+function parseEnv(): Env {
+  try {
+    return envSchema.parse(process.env);
+  } catch (error) {
+    console.error('❌ Invalid environment variables:', error);
+    process.exit(1);
+  }
+}
+
+export const env: Env = parseEnv();

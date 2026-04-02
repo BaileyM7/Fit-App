@@ -2,7 +2,8 @@ import { useXPStore } from '../stores/xpStore';
 import { XP_LEVELS } from '@gerk/shared';
 
 export function useXP() {
-  const { stats, events, isLoading, fetchStats, fetchEvents, fetchTimeline } = useXPStore();
+  const { stats, events, isLoading, error, fetchStats, fetchEvents, fetchTimeline } =
+    useXPStore();
 
   const currentLevel = XP_LEVELS.find((l) => l.level === (stats?.level ?? 1));
   const nextLevel = XP_LEVELS.find((l) => l.level === (stats?.level ?? 1) + 1);
@@ -17,6 +18,7 @@ export function useXP() {
     stats,
     events,
     isLoading,
+    error,
     currentLevel,
     nextLevel,
     xpToNextLevel,

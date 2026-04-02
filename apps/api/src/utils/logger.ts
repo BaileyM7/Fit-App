@@ -1,12 +1,24 @@
+import pino from 'pino';
 import type { Logger } from 'pino';
 
-// TODO: Initialize pino logger with appropriate config
 // Dev: pino-pretty for human-readable output
 // Prod: JSON structured logging
 export let logger: Logger;
 
-export function initLogger(_nodeEnv: string): void {
-  // TODO: Create pino logger
-  // if (nodeEnv === 'development') use pino-pretty transport
-  throw new Error('Not implemented');
+export function initLogger(nodeEnv: string): void {
+  if (nodeEnv === 'development') {
+    logger = pino({
+      level: 'debug',
+      transport: {
+        target: 'pino-pretty',
+        options: {
+          colorize: true,
+        },
+      },
+    });
+  } else {
+    logger = pino({
+      level: 'info',
+    });
+  }
 }

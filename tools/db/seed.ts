@@ -2,9 +2,9 @@
  * Database seed script — populates the exercises table with a starter catalog.
  *
  * Usage: npx tsx tools/db/seed.ts
- *
- * TODO: Connect to database and insert exercise rows
  */
+
+import { Pool } from 'pg';
 
 interface SeedExercise {
   name: string;
@@ -45,9 +45,41 @@ const EXERCISES: SeedExercise[] = [
 ];
 
 async function seed(): Promise<void> {
-  console.log(`Seeding ${EXERCISES.length} exercises...`);
-  // TODO: Connect to DB, insert exercises, close connection
-  console.log('Seed script not yet connected to database.');
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL environment variable is required');
+  }
+
+  const pool = new Pool({ connectionString: databaseUrl });
+
+  try {
+    console.log(`Seeding ${EXERCISES.length} exercises...`);
+
+    const values: unknown[] = [];
+    const placeholders: string[] = [];
+
+    EXERCISES.forEach((ex, i) => {
+      const base = i * 5;
+      placeholders.push(
+        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`,
+      );
+      values.push(ex.name, ex.muscleGroups, ex.equipment, ex.difficulty, ex.instructions);
+    });
+
+    await pool.query(
+      `INSERT INTO exercises (name, muscle_groups, equipment, difficulty, instructions)
+       VALUES ${placeholders.join(', ')}
+       ON CONFLICT (name) DO NOTHING`,
+      values,
+    );
+
+    console.log(`Seeded ${EXERCISES.length} exercises successfully.`);
+  } finally {
+    await pool.end();
+  }
 }
 
-seed().catch(console.error);
+seed().catch((err) => {
+  console.error('Seed failed:', err);
+  process.exit(1);
+});

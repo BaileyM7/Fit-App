@@ -1,16 +1,24 @@
-import type { Pool as PgPool } from 'pg';
+import { Pool } from 'pg';
+import type { QueryResult } from 'pg';
 
-// TODO: Initialize pg Pool from DATABASE_URL
-// Export pool singleton for use by repositories
-export let pool: PgPool;
+// Pool singleton for use by repositories
+export let pool: Pool;
 
-export function initDatabase(_databaseUrl: string): void {
-  // TODO: Create Pool with connection string
-  // TODO: Set pool max connections, idle timeout
-  throw new Error('Not implemented');
+export function initDatabase(databaseUrl: string): void {
+  pool = new Pool({
+    connectionString: databaseUrl,
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 2000,
+  });
 }
 
 export async function closeDatabase(): Promise<void> {
-  // TODO: Gracefully close pool on shutdown
-  throw new Error('Not implemented');
+  if (pool) {
+    await pool.end();
+  }
+}
+
+export async function query(text: string, params?: unknown[]): Promise<QueryResult> {
+  return pool.query(text, params);
 }

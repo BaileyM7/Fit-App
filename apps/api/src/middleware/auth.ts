@@ -1,4 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
+import { supabase } from '../config/supabase';
+import { UnauthorizedError } from '../utils/errors';
 
 export interface AuthenticatedRequest extends Request {
   user: {
@@ -7,14 +9,31 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-export function authMiddleware(
-  _req: Request,
+export async function authMiddleware(
+  req: Request,
   _res: Response,
-  _next: NextFunction,
-): void {
-  // TODO: Extract Bearer token from Authorization header
-  // TODO: Call supabase.auth.getUser(token) to verify JWT
-  // TODO: Attach user { id, email } to req.user
-  // TODO: Call next() on success, next(UnauthorizedError) on failure
-  throw new Error('Not implemented');
+  next: NextFunction,
+): Promise<void> {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    next(new UnauthorizedError('Missing or invalid Authorization header'));
+    return;
+  }
+
+  const token = authHeader.slice(7);
+
+  const { data, error } = await supabase.auth.getUser(token);
+
+  if (error || !data.user) {
+    next(new UnauthorizedError('Invalid or expired token'));
+    return;
+  }
+
+  (req as AuthenticatedRequest).user = {
+    id: data.user.id,
+    email: data.user.email ?? '',
+  };
+
+  next();
 }
